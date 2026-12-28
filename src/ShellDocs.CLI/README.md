@@ -6,7 +6,7 @@
 
 ## Install
 
-The tool needs the .NET 10 runtime:
+The tool needs .NET 10 with the ASP.NET Core runtime (the .NET 10 SDK, which `shelldocs dev` and `build` use anyway, includes both):
 
 ```bash
 dotnet tool install --global ShellDocs.CLI --prerelease

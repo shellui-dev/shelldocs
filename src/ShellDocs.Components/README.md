@@ -6,6 +6,8 @@ The Blazor side of [ShellDocs](https://shelldocs.shellui.dev), the docs framewor
 
 ## Install
 
+Requires .NET 10 (`net10.0`) and a Blazor Web App on ASP.NET Core: pages render on the server (static SSR or Interactive Server) and read content from disk, so standalone Blazor WebAssembly isn't supported. `shelldocs build` turns the site into static files.
+
 The quickest start is the CLI, which scaffolds a site with everything wired up:
 
 ```bash

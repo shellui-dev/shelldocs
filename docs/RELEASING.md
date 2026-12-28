@@ -95,6 +95,34 @@ The tag push triggers `.github/workflows/release.yml`:
 
 Watch the run under Actions. A version that's already on nuget.org stops the run at step 4, before anything is pushed; a login or push failure (Trusted Publishing policy, `NUGET_USER`, network) shows as a red X on steps 5–6.
 
+## Build and package checks
+
+These run on every build, in CI and in release, from `Directory.Build.props`:
+
+- **Warnings are errors in CI.** GitHub Actions sets `GITHUB_ACTIONS=true`, which turns on `ContinuousIntegrationBuild` (deterministic PDB paths) and `TreatWarningsAsErrors`. To reproduce locally, pass `-p:ContinuousIntegrationBuild=true`. NuGet audit warnings (NU1901–NU1904, a dependency with a known vulnerability) are the exception on PR builds, so an advisory published overnight doesn't fail unrelated PRs. `release.yml` sets `ShellDocsReleaseBuild=true`, which makes them errors there too: a release can't ship a vulnerable dependency. Check with `dotnet list shelldocs.slnx package --vulnerable --include-transitive`.
+- **Package validation** (`EnablePackageValidation`) runs on every `dotnet pack`. CI packs all six packages through `scripts/pack-dry-run.sh`, which also checks each package README.
+- **SourceLink and symbols.** The .NET SDK has SourceLink built in, so no `Microsoft.SourceLink.GitHub` reference is needed. `PublishRepositoryUrl` and `EmbedUntrackedSources` are set, each nupkg records the repository commit, and `.snupkg` symbol packages go to nuget.org alongside it.
+
+## Before 1.0
+
+1.0.0 freezes the public API, so `docs/API_REVIEW.md` lists what to change first. Before tagging `v1.0.0-rc.1`:
+
+- [ ] **No prerelease dependencies.** `ShellDocs.Components` depends on `ShellIcons.Blazor` 0.1.0-alpha. A stable package with a prerelease dependency raises NU5104, and with warnings as errors the pack fails. Ship a stable ShellIcons, or drop the dependency.
+- [ ] **API review signed off.** Work through `docs/API_REVIEW.md`: make the leaked types internal, mark the rendering machinery `[Experimental]`, reshape `ShellDocsOptions`, and remove the obsolete `ShellDocsTheme` members. Each change is a breaking change, so land them all in 0.x.
+- [ ] **XML docs on every public type and member.** Remove `CS1591` from `NoWarn` in `Directory.Build.props`. CI then fails on any undocumented public API.
+- [ ] **Sibling package versions pinned**, if cross-package `InternalsVisibleTo` remains (see API_REVIEW.md, "Cross-package internals").
+- [ ] **Turn on the package validation baseline** once `1.0.0-rc.1` is on nuget.org. Set `<PackageValidationBaselineVersion>1.0.0-rc.1</PackageValidationBaselineVersion>` in `Directory.Build.props`, and move it to `1.0.0` after the stable release. `dotnet pack` then fails on any binary or source break against the baseline. When a break is intended (major versions only), pack once with `-p:ApiCompatGenerateSuppressionFile=true` and commit the generated `CompatibilitySuppressions.xml`.
+
+  It's off before 1.0 because 0.x minors are allowed to break, and the API review is a list of intended breaks. To see what has changed since the last release, without turning it on, run:
+
+  ```bash
+  dotnet pack shelldocs.slnx -c Release -o /tmp/pkv -p:PackageValidationBaselineVersion=0.1.19-alpha -p:Version=0.1.99-alpha
+  ```
+
+  (Bump `Version` so the output isn't skipped as up to date.)
+- [ ] **The CLI's commands and flags written down** as the stable interface, with `System.CommandLine` on its stable 2.0.x release.
+- [ ] Strip the suffix (`<Version>1.0.0</Version>`), remove the "Alpha: APIs may change" line from each `src/*/README.md`, and drop `--prerelease` from the install snippets.
+
 ## Dry-run without publishing
 
 To validate the whole workflow without shipping to NuGet, go to Actions → Release → Run workflow → check "Pack and validate only". Runs build, test and pack, and skips the version check, login, push and GitHub Release.
