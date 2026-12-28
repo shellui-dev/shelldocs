@@ -27,11 +27,13 @@ jobs:
       - name: Test
         run: dotnet test shelldocs.slnx --configuration Release --no-build --verbosity normal
 
-      # Smoke test: verify the CLI packs cleanly as a global tool
-      - name: Pack CLI
-        run: dotnet pack src/ShellDocs.CLI --configuration Release --output nupkgs
+      # Packs all six packages the way release.yml does. Package validation
+      # (EnablePackageValidation in Directory.Build.props) runs on pack, and the
+      # script fails on a missing README or HTML in a package README.
+      - name: Pack + validate packages
+        run: bash scripts/pack-dry-run.sh
 
       - name: Verify CLI installs + runs
         run: |
-          dotnet tool install --global --add-source ./nupkgs ShellDocs.CLI --prerelease
+          dotnet tool install --global --add-source ./nupkgs-dryrun ShellDocs.CLI --prerelease
           shelldocs --help

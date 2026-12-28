@@ -21,6 +21,10 @@ jobs:
     permissions:
       contents: write   # for creating the GitHub Release
       id-token: write   # required for Trusted Publishing OIDC exchange
+    env:
+      # Directory.Build.props: NuGet audit warnings (known-vulnerable dependencies)
+      # are errors in release builds, on top of CI's warnings-as-errors.
+      ShellDocsReleaseBuild: 'true'
     steps:
       - uses: actions/checkout@v4
 
