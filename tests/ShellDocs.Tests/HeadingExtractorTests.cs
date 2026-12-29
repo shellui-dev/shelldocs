@@ -33,8 +33,9 @@ public class HeadingExtractorTests
     {
         var headings = Extract("## Setup\n\n## Setup\n\n## Setup");
         Assert.Equal("setup", headings[0].Id);
-        Assert.Equal("setup-2", headings[1].Id);
-        Assert.Equal("setup-3", headings[2].Id);
+        // Markdig's numbering, which the heading tags carry.
+        Assert.Equal("setup-1", headings[1].Id);
+        Assert.Equal("setup-2", headings[2].Id);
     }
 
     [Fact]
