@@ -34,7 +34,8 @@ builder.Services.AddShellDocs(o =>
 
 ## What you get
 
-- **Markdown-first authoring.** Frontmatter, highlighted code fences, live `razor:preview` examples and component tags mid-prose.
+- **Markdown-first authoring.** Frontmatter, highlighted code fences, live `razor:preview` examples, component tags mid-prose and GitHub alerts (`> [!NOTE]`).
+- **Draft pages.** `draft: true` pages show with a Draft badge in Development only; `o.ShowDrafts` overrides that (static exports never include them).
 - **File-based navigation.** Each `.md` under `content/docs/` is a page; `meta.json` sets order, dividers, subsections and hidden pages.
 - **`Cmd+K` search** with body snippets, searched in the browser.
 - **Colour presets** (`o.Theme = ShellDocsTheme.Harbor`), light and dark.
