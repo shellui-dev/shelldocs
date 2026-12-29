@@ -12,6 +12,12 @@
     <InternalsVisibleTo Include="ShellDocs.Tests" />
   </ItemGroup>
 
+  <!-- A fixed scope so markdown alerts (GitHub `> [!NOTE]`), rendered by
+       ShellDocs.Markdown as plain HTML, carry it and pick up Callout's styles. -->
+  <ItemGroup>
+    <None Update="Content\Callout.razor.css" CssScope="shelldocs-callout" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\ShellDocs.Core\ShellDocs.Core.csproj" />
     <ProjectReference Include="..\ShellDocs.Markdown\ShellDocs.Markdown.csproj" />

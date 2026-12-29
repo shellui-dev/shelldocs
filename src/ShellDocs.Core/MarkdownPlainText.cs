@@ -14,6 +14,7 @@ public static class MarkdownPlainText
     private static readonly Regex Emphasis    = new(@"(\*\*|__|\*|_)(.+?)\1", RegexOptions.Compiled);
     private static readonly Regex HeadingHash = new(@"^#{1,6}\s+", RegexOptions.Multiline | RegexOptions.Compiled);
     private static readonly Regex ListMarker  = new(@"^\s*[-*+]\s+|^\s*\d+\.\s+", RegexOptions.Multiline | RegexOptions.Compiled);
+    private static readonly Regex AlertMarker = new(@"^[ \t]*>[ \t]*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*\r?$", RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex Blockquote  = new(@"^>\s?", RegexOptions.Multiline | RegexOptions.Compiled);
     private static readonly Regex WhitespaceRun = new(@"\s+", RegexOptions.Compiled);
 
@@ -30,6 +31,7 @@ public static class MarkdownPlainText
         text = Emphasis.Replace(text, "$2");
         text = HeadingHash.Replace(text, "");
         text = ListMarker.Replace(text, "");
+        text = AlertMarker.Replace(text, "");
         text = Blockquote.Replace(text, "");
         text = WhitespaceRun.Replace(text, " ").Trim();
 
