@@ -70,12 +70,16 @@ else
 {
     var isActive = IsActive(Node);
     var itemIcon = Depth <= 1 ? SidebarIcons.Get(Node.Title) : null;
-    <a class="sidebar-item @(isActive ? "active" : "")" href="@Node.Url">
+    <a class="sidebar-item @(isActive ? "active" : "")" href="@Node.Url" data-draft="@(Node.IsDraft ? "true" : null)">
         @if (itemIcon is not null)
         {
             <DynamicComponent Type="itemIcon" Parameters="SidebarIcons.ItemParameters" />
         }
         <span class="sidebar-item-label">@Node.Title</span>
+        @if (Node.IsDraft)
+        {
+            <span class="sidebar-draft-badge">Draft</span>
+        }
     </a>
 }
 
@@ -160,5 +164,12 @@ else
         builder.AddAttribute(4, "class", "sidebar-section-title");
         builder.AddContent(5, Node.Title);
         builder.CloseElement();
+        if (_index?.IsDraft == true)
+        {
+            builder.OpenElement(6, "span");
+            builder.AddAttribute(7, "class", "sidebar-draft-badge");
+            builder.AddContent(8, "Draft");
+            builder.CloseElement();
+        }
     };
 }

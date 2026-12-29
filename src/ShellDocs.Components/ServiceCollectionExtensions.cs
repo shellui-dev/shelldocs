@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using ShellDocs.Components.Chrome;
 using ShellDocs.Components.Content;
@@ -33,13 +34,14 @@ public static class ServiceCollectionExtensions
         });
         services.AddSingleton<MarkdownRenderer>(sp => new MarkdownRenderer(sp.GetRequiredService<TypeRegistry>()));
 
-        services.AddSingleton<NavigationGraph>(_ =>
+        services.AddSingleton<NavigationGraph>(sp =>
         {
             if (!Directory.Exists(options.ContentRoot))
             {
                 return new NavigationGraph(new NavigationNode { Url = "/", Kind = NodeKind.Section });
             }
-            return NavigationGraphBuilder.Build(options.ContentRoot);
+            return NavigationGraphBuilder.Build(options.ContentRoot,
+                includeDrafts: options.DraftsShown(sp.GetService<IHostEnvironment>()));
         });
         // Headings read the way pages render them, so search anchors land on the heading.
         services.AddSingleton<SearchIndex>(sp => SearchIndex.FromGraph(sp.GetRequiredService<NavigationGraph>(),

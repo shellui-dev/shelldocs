@@ -9,6 +9,8 @@ public class NavigationNode
     public int Order { get; init; }
     public string? Path { get; init; }
     public NodeKind Kind { get; init; } = NodeKind.Page;
+    // Frontmatter `draft: true`. Drafts are only in graphs built with includeDrafts.
+    public bool IsDraft { get; init; }
 
     // Populated at render time by ShellDocs.Markdown; empty until then.
     public IReadOnlyList<Heading> Headings { get; init; } = Array.Empty<Heading>();

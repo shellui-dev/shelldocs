@@ -238,3 +238,19 @@
     border-top: 1px solid var(--border);
     margin: 0.75rem 0.625rem;
 }
+
+/* Frontmatter `draft: true`, when ShowDrafts lists the page. */
+::deep .sidebar-draft-badge {
+    flex-shrink: 0;
+    margin-left: 0.4rem;
+    padding: 0 0.35rem;
+    border: 1px solid color-mix(in oklch, var(--warning) 45%, var(--border));
+    background: color-mix(in oklch, var(--warning) 14%, transparent);
+    color: color-mix(in oklch, var(--warning) 70%, var(--foreground));
+    border-radius: 999px;
+    font-size: 0.5625rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    line-height: 1.5;
+}
