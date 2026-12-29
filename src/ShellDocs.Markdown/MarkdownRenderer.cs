@@ -36,6 +36,15 @@ public class MarkdownRenderer
 
     public RenderedDocument RenderFile(string path) => Render(File.ReadAllText(path));
 
+    /* The headings Render would return, without rendering HTML. The search index
+       reads page headings through this so its #anchors match the heading tags. */
+    public IReadOnlyList<Heading> ReadHeadings(string markdown)
+    {
+        var parsed = FrontmatterParser.Parse(markdown ?? "");
+        var (processed, _, _) = new SlotExtractor(_registry).Process(parsed.Body);
+        return HeadingExtractor.Extract(Markdig.Markdown.Parse(processed, _pipeline));
+    }
+
     // Tables scroll inside their own box, so a wide one doesn't widen the page on phones.
     private static readonly Regex TableOpen = new(@"<table(\s[^>]*)?>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex TableClose = new(@"</table>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
