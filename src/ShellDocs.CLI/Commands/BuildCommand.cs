@@ -82,7 +82,7 @@ internal static class BuildCommand
 
         Directory.CreateDirectory(outputAbs);
 
-        var result = PrerenderRunner.Run(publishStage, csproj, urls, outputAbs, siteUrl: normalizedSiteUrl, baseHref: baseHref);
+        var result = PrerenderRunner.Run(publishStage, csproj, urls, outputAbs, siteUrl: normalizedSiteUrl, baseHref: baseHref, gitContentRoot: contentRoot);
         if (!result.Success)
         {
             AnsiConsole.MarkupLine("[red]error:[/] prerender did not complete cleanly. Output may be incomplete.");
