@@ -197,7 +197,8 @@ public static class NavigationGraphBuilder
             Order = parsed.Frontmatter.GetValue<int>("order"),
             Path = path,
             Kind = NodeKind.Page,
-            IsDraft = parsed.Frontmatter.GetValue<bool>("draft")
+            IsDraft = parsed.Frontmatter.GetValue<bool>("draft"),
+            Frontmatter = parsed.Frontmatter
         };
     }
 
