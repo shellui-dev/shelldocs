@@ -36,7 +36,7 @@ Everything a reader clicks in the chrome is server-rendered with its initial sta
 
 Framework-agnostic building blocks; no Blazor dependency. Depends on Markdig, YamlDotNet.
 
-- `NavigationNode` — `Url`, `Title`, `Description`, `Category`, `Order`, `Path`, `Kind` (Page / Section / Divider), `IsDraft`, `Parent`, `Children`.
+- `NavigationNode` — `Url`, `Title`, `Description`, `Category`, `Order`, `Path`, `Kind` (Page / Section / Divider), `IsDraft`, `Frontmatter` (the page's whole frontmatter), `Parent`, `Children`.
 - `NavigationGraphBuilder.Build(contentRoot, includeDrafts = false)` → `NavigationGraph` — `ResolveByUrl`, `GetPrevNext` (optionally scoped), `GetBreadcrumb`, `FindFolder`, `FirstPageUnder`, `Flatten`, `AllUrls`.
 - `MetaJson` — `meta.json` model (`title`, `pages`, `hidden`).
 - `FrontmatterParser.Parse(markdown)` → `ParsedDocument(Frontmatter, Body)`.
@@ -58,7 +58,7 @@ The Razor class library everyone references. Depends on `ShellDocs.Core`, `Shell
 
 - `AddShellDocs(options)` and `ShellDocsOptions`.
 - Layouts: `DocsLayout` (`TopNav` / `Sidebar` variants), `HomeLayout`.
-- Chrome: `DocsHeader`, `DocsSidebar`, `DocsSidebarHeader`, `DocsMobileBar`, `PackageSelector`, `VersionSelector`, `DocsBreadcrumb`, `PrevNextNav`, `TableOfContents`, `SearchDialog`, `ThemeToggle`, `DocsFooter`, `BrandLogo`.
+- Chrome: `DocsHeader`, `DocsSidebar`, `DocsSidebarHeader`, `DocsMobileBar`, `PackageSelector`, `VersionSelector`, `DocsBreadcrumb`, `DocsPageMeta`, `PrevNextNav`, `TableOfContents`, `SearchDialog`, `ThemeToggle`, `DocsFooter`, `BrandLogo`.
 - Content primitives (auto-registered for markdown): `Callout`, `Card`, `CardGrid`, `LinkCard`, `Steps`/`Step`, `FileTree`/`FileTreeItem`, `Tabs`/`Tab`, `CodeGroup`/`CodeTab`, `TypeTable`/`TypeRow`, `AutoTypeTable`, `ComponentPreview`, `DemoPreview`.
 - Render machinery (`[ShellDocsIgnore]`, not reachable from markdown): `MarkdownContent`, `PreviewFrame`.
 - Services: `DocsPageState` (scoped), `DocsVersionResolver` and `DocsRedirects` (singletons), plus the redirect middleware.
@@ -140,13 +140,15 @@ Component child markup is rendered recursively. Inline tags in prose take markdo
 
 **`DocsPageState`** (scoped) is fed by `MarkdownContent` and recomputes current node, prev/next and breadcrumbs on navigation, so the layout chrome needs no per-page wiring.
 
+**`DocsPageMeta`** sits between the page and `PrevNextNav` in `DocsLayout`, on graph pages only (never the not-found view). Its *Edit this page* link is `ShellDocsOptions.EditUrl` with `{path}` replaced by the page's file relative to `ContentRoot` (forward slashes, each segment escaped, version folders included: `docs/v2.0/intro.md`); frontmatter `editUrl: <url>` replaces the template (`{path}` still works) and `editUrl: false` hides it. *Last updated* comes from frontmatter `lastUpdated` (ISO 8601 only; anything else is ignored, `false` hides it), else, with `LastUpdatedFromGit`, from `GitLastUpdated`: one `git -C <content root> log --format=%x1e%cI --name-only --relative` started by an `IStartupFilter` and parsed once, the first date per file being its latest. No git, no repository, a non-zero exit or a 30 s timeout leave the map empty. `shelldocs build` sets `SHELLDOCS_GIT_CONTENT_ROOT` to the project's `content/`, since the app it prerenders runs from a git-ignored copy under `obj/`. Dates render as `<time datetime="2026-12-01">1 December 2026</time>`, culture-invariant.
+
 ---
 
 ## Navigation graph
 
 `NavigationGraphBuilder.Build(contentRoot)` walks the folder tree:
 
-- Every `.md` file is a page; `index.md` takes the folder's URL. Frontmatter supplies `title` (else derived from the slug), `description`, `category`, `order`, `draft`.
+- Every `.md` file is a page; `index.md` takes the folder's URL. Frontmatter supplies `title` (else derived from the slug), `description`, `category`, `order`, `draft`; `editUrl` and `lastUpdated` are read by `DocsPageMeta`.
 - Pages with `draft: true` are left out unless `includeDrafts` is set, and a folder holding only drafts goes with them. `AddShellDocs` passes `ShellDocsOptions.ShowDrafts`, which defaults (null) to "the host environment is Development". Everything else follows the graph: a hidden draft is missing from the sidebar, prev/next, search, redirects and llms.txt, and its URL renders `<DocsNotFound>`. `shelldocs build` builds its own graph with the default, so it never prerenders drafts or lists them in `sitemap.xml`, and it sets `SHELLDOCS_EXPORT=1` on the app it prerenders, which hides drafts whatever `ShowDrafts` says, so search.json and llms.txt in the export match its pages. Shown drafts carry `IsDraft`: the sidebar adds a Draft badge (`data-draft="true"`), and `MarkdownContent` puts one above the title of a page whose frontmatter has `draft: true`.
 - Every subfolder is a section titled from its name. Folder names keep their dots (`v0.2.1`).
 - A folder's section takes the `title` from its own `meta.json`, else one made from the folder name.

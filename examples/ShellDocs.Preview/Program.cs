@@ -14,6 +14,9 @@ builder.Services.AddShellDocs(o =>
     o.SiteName = "ShellDocs";
     o.SiteTagline = "the docs framework for .NET";
     o.GitHubRepo = "shellui-dev/shelldocs";
+    // "Edit this page" under each page, and "Last updated" from git when frontmatter has no lastUpdated.
+    o.EditUrl = "https://github.com/shellui-dev/shelldocs/edit/main/examples/ShellDocs.Preview/content/{path}";
+    o.LastUpdatedFromGit = true;
     // Flip to TopNav for the classic header layout.
     o.LayoutVariant = DocsLayoutVariant.Sidebar;
     o.AddNavMenu("Documentation",

@@ -25,6 +25,8 @@ With `o.RenderPageTitle = true`, ShellDocs renders `title` as the page's heading
 
 Add `draft: true` to keep a page unpublished. Drafts show (with a **Draft** badge, in the sidebar too) when the app runs in Development, and are left out everywhere otherwise: sidebar, prev/next, search, llms.txt, `shelldocs build` and the sitemap, and their URL is a 404. Set `o.ShowDrafts = true` or `false` to choose yourself. This site has a draft Roadmap page, so you only see it in Development.
 
+`lastUpdated: 2026-12-01` shows *Last updated 1 December 2026* above the prev/next cards (with `o.LastUpdatedFromGit = true`, pages without it take their last commit's date). With `o.EditUrl` set, every page gets an *Edit this page* link there; `editUrl: <url>` points one page elsewhere and `editUrl: false` hides it.
+
 ## Standard markdown works
 
 Headings, lists, tables, code fences, images, links — all standard:
