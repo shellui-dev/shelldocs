@@ -99,6 +99,9 @@
     padding: 0 1rem;
 }
 
+/* Edit link / last updated sit just above the prev/next cards. */
+.docs-content ::deep .docs-page-meta + .prevnext { margin-top: 1.25rem; }
+
 .docs-toc-slot {
     display: none;
     position: sticky;

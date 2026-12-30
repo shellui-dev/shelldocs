@@ -1,0 +1,46 @@
+@using ShellIcons.Icons
+@inject DocsPageState PageState
+@inject ShellDocsOptions Options
+@inject IServiceProvider Services
+@implements IDisposable
+
+@* "Edit this page" (EditUrl / frontmatter editUrl) and "Last updated" (frontmatter
+   lastUpdated, else git with LastUpdatedFromGit) above the prev/next cards. Plain
+   markup, so it is the same in static exports. Only graph pages get it, never the
+   not-found view. *@
+@{
+    var node = PageState.CurrentNode;
+    var editHref = node is null ? null : PageMetadata.EditUrl(Options.EditUrl, Options.ContentRoot, node);
+    var updated = node is null ? null : PageMetadata.LastUpdated(node, Options.ContentRoot, _gitDates);
+}
+
+@if (editHref is not null || updated is not null)
+{
+    <div class="docs-page-meta">
+        @if (editHref is not null)
+        {
+            <a class="docs-page-edit" href="@editHref" target="_blank" rel="noopener">
+                <SquarePen Class="docs-page-edit-icon" />
+                <span>Edit this page</span>
+            </a>
+        }
+        @if (updated is { } date)
+        {
+            <p class="docs-page-updated">Last updated <time datetime="@PageMetadata.DateTimeAttribute(date)">@PageMetadata.FormatDate(date)</time></p>
+        }
+    </div>
+}
+
+@code {
+    private IReadOnlyDictionary<string, DateTimeOffset>? _gitDates;
+
+    protected override async Task OnInitializedAsync()
+    {
+        PageState.OnChange += Rerender;
+        if (Services.GetService<GitLastUpdated>() is { } git)
+            _gitDates = await git.LoadAsync();
+    }
+
+    private void Rerender() => InvokeAsync(StateHasChanged);
+    public void Dispose() => PageState.OnChange -= Rerender;
+}
