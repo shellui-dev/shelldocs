@@ -17,6 +17,7 @@ All notable changes to ShellDocs land here. Format follows [Keep a Changelog](ht
 - **"Edit this page" link.** `o.EditUrl = "https://github.com/owner/repo/edit/main/docs/content/{path}"` adds the link above the prev/next cards; `{path}` is the page's file under `ContentRoot`, including version folders. Frontmatter `editUrl: <url>` points one page elsewhere and `editUrl: false` hides it.
 - **"Last updated" date** from frontmatter `lastUpdated: 2026-12-01`, or from git with `o.LastUpdatedFromGit = true` (one cached `git log` for the whole content root; no date when git or the repo isn't there, and CI needs a full clone). Frontmatter wins; `lastUpdated: false` hides it. `shelldocs build` passes the project's real `content/` folder so static exports get the dates too.
 - **`NavigationNode.Frontmatter`** exposes a page's whole frontmatter.
+- **`shelldocs build` checks the export's links.** After prerendering it checks every internal link, `#anchor` (ids match exactly, dots included) and local asset in the export, following redirect pages and honouring `--base-href`, and warns about broken ones with the pages that use them. `--strict-links` fails the build on them; `--no-link-check` skips the check. External links, `mailto:` and friends, and links inside code are left alone.
 
 ### Changed
 
