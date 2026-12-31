@@ -139,10 +139,22 @@ internal class Program
             Description = "Also prerender this URL (repeatable), e.g. a page whose @page route takes parameters.",
             AllowMultipleArgumentsPerToken = false
         };
+        var strictLinks = new Option<bool>("--strict-links")
+        {
+            Description = "Fail the build when the export has broken internal links or anchors (default: warn)."
+        };
+        var noLinkCheck = new Option<bool>("--no-link-check")
+        {
+            Description = "Skip checking the export's internal links."
+        };
         var cmd = new Command("build", "Produce a static site ready for GH Pages / Cloudflare / S3.")
         {
-            dir, output, baseHref, spaFallback, siteUrl, extraUrl
+            dir, output, baseHref, spaFallback, siteUrl, extraUrl, strictLinks, noLinkCheck
         };
+        cmd.Validators.Add(r =>
+        {
+            if (r.GetValue(strictLinks) && r.GetValue(noLinkCheck)) r.AddError("--strict-links and --no-link-check can't be used together.");
+        });
         cmd.SetAction(pr =>
             BuildCommand.Run(
                 pr.GetValue(dir) ?? Directory.GetCurrentDirectory(),
@@ -150,7 +162,8 @@ internal class Program
                 pr.GetValue(baseHref),
                 pr.GetValue(spaFallback),
                 pr.GetValue(siteUrl),
-                pr.GetValue(extraUrl)));
+                pr.GetValue(extraUrl),
+                pr.GetValue(noLinkCheck) ? LinkCheck.Off : pr.GetValue(strictLinks) ? LinkCheck.Strict : LinkCheck.Warn));
         return cmd;
     }
 

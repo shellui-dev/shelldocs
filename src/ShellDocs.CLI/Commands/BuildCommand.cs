@@ -8,7 +8,7 @@ namespace ShellDocs.CLI.Commands;
 internal static class BuildCommand
 {
     public static int Run(string dir, string output, string? baseHref, bool spaFallback, string? siteUrl = null,
-        IReadOnlyList<string>? extraUrls = null)
+        IReadOnlyList<string>? extraUrls = null, LinkCheck links = LinkCheck.Warn)
     {
         var root = Path.GetFullPath(dir);
         var csproj = FindCsproj(root);
@@ -124,6 +124,8 @@ internal static class BuildCommand
         }
 
         try { Directory.Delete(publishStage, recursive: true); } catch { }
+
+        if (!LinkChecker.Run(outputAbs, baseHref, links)) return 1;
 
         AnsiConsole.WriteLine();
         AnsiConsole.MarkupLine($"[green]✓[/] built to [cyan]{outputAbs}[/]");
