@@ -8,6 +8,10 @@ All notable changes to ShellDocs land here. Format follows [Keep a Changelog](ht
 
 - **`shelldocs build` prerenders your own `@page` routes.** It only prerendered `/` and the pages in `content/`, so a page such as `@page "/icons"` 404'd on static hosts. Routes without parameters are read from the published assembly; the template's `/Error` and `/not-found` pages are left out. `--extra-url /icons/alpha` (repeatable) adds pages a route with parameters serves. They also go into `sitemap.xml`.
 
+### Changed
+
+- **Titles made from file and folder names spell acronyms.** A page or folder without a `title` took it from its name with each word capitalised, so `cli/` read "Cli" and `api-reference.md` "Api Reference". Known words keep their spelling now: acronyms such as CLI, API, UI, FAQ, SDK, JSON and MAUI, and names such as GitHub, OAuth, NuGet and iOS (`SlugTitle.KnownWords`). `shelldocs add` uses the same words for the titles it writes. A `title` in `meta.json` or frontmatter still wins, so a site can spell any word its own way.
+
 ### Fixed
 
 - **`shelldocs build` failed the second time** on sites made by `init`, with BLAZOR106 for `publish/Components/Layout/ReconnectModal.razor.js`. The export folder sits inside the project and was emptied only after `dotnet publish`, which picked up the last export. It's emptied first now, and `build` refuses an `--output` that is the project folder or one above it.
