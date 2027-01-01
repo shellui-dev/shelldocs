@@ -56,6 +56,7 @@
     transition: color 150ms;
 }
 ::deep .toc-link:hover { color: var(--foreground); }
+::deep .toc-link:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 4px; }
 ::deep .toc-link.active {
     color: var(--foreground);
     font-weight: 500;
