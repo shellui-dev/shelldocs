@@ -31,6 +31,12 @@ All notable changes to ShellDocs land here. Format follows [Keep a Changelog](ht
 - **The browser tab kept the first page's title** on sites made by `init`. `<HeadOutlet />` had no render mode, so `<PageTitle>` stopped reaching the browser once the circuit started; `init` now writes `<HeadOutlet @rendermode="InteractiveServer" />`.
 - **A focus ring around the page's `<h1>` on first load.** The template's `<FocusOnNavigate Selector="h1" />` focuses the heading from script, which browsers ring. `shelldocs-theme.css` turns the ring off for that case only (`h1[tabindex="-1"]:focus`); sites that added their own rule can drop it.
 - **Table-of-contents links missed headings with apostrophes, colons or repeated names.** The TOC made its own ids (`can-t-evaluate`, `razor-preview-…`, a second "Tabs" as `tabs-2`) while the headings got Markdig's (`cant-evaluate`, `razorpreview-…`, `tabs-1`). The TOC and search anchors now read the ids Markdig gives the headings, so they always match; search anchors also keep dots (`#v0.4.1`). Heading ids in the page don't change. New: `MarkdownRenderer.ReadHeadings` and `SearchIndex.FromGraph(graph, readHeadings)`.
+- **Accessibility pass over the chrome.** A "Skip to content" link in both layouts; `aria-current` on the current sidebar page, TOC entry and selected package or version; collapsed sidebar sections and the closed mobile drawer are out of the tab order; landmarks have distinct names; decorative SVGs are hidden from screen readers.
+- **The mobile docs drawer is a modal dialog** below 1024px: it takes focus, keeps Tab inside, and Escape or the backdrop returns focus to the menu button. Search's input is a combobox and announces the result count.
+- **Package and version selectors are disclosures of links** instead of ARIA listboxes they didn't behave like. All chrome dropdowns support arrow keys, Home and End, and close when focus leaves them; a ⋯ menu opened from the keyboard focuses its first item.
+- **Copy buttons announce the result** to screen readers, and chrome controls without their own focus style show a `--ring` focus outline.
+- **Reduced motion:** in-page scrolling from `shelldocs.js` is instant under `prefers-reduced-motion: reduce`, and the CSS rule also zeroes transition delays.
+- **Light-theme contrast:** `--muted-foreground` (45.1% → 43%) now reaches 4.5:1 on the background and cards, and `--ring` (63.9% → 54%) reaches 3:1 for focus rings.
 
 ## [0.1.19-alpha] — 2026-10-21
 
