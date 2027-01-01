@@ -5,18 +5,19 @@
 @implements IDisposable
 
 @* Open/close is handled by shelldocs.js via [data-open]; the menu is always
-   rendered and hidden by CSS, and options are plain links. *@
+   rendered and hidden by CSS, and options are plain links. A disclosure of links,
+   not a listbox: the options navigate, and Tab or the arrow keys move between them. *@
 @if (Options.Packages.Count > 1)
 {
     var path = DocsVersionResolver.PathOf(Nav);
     var version = Versions.Current(path);
     var selected = Versions.SelectPackage(path) ?? Options.Packages[0];
     <div class="pkg" data-open="false">
-        <button type="button" class="pkg-trigger" aria-haspopup="listbox" aria-expanded="false">
+        <button type="button" class="pkg-trigger" aria-expanded="false" aria-label="Package: @selected.Title">
             <span class="pkg-mark">
                 @if (selected.IconPath is { } markPath)
                 {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="@markPath"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="@markPath"/></svg>
                 }
                 else
                 {
@@ -27,15 +28,15 @@
             <ChevronDown Class="pkg-chevron" />
         </button>
 
-        <div class="pkg-menu" role="listbox">
+        <div class="pkg-menu">
             @foreach (var pkg in Options.Packages)
             {
                 var isSel = pkg.Id == selected.Id;
-                <a class="pkg-option @(isSel ? "selected" : "")" role="option" aria-selected="@(isSel ? "true" : "false")" href="@Versions.GetPackageHref(pkg, version)">
+                <a class="pkg-option @(isSel ? "selected" : "")" aria-current="@(isSel ? "true" : null)" href="@Versions.GetPackageHref(pkg, version)">
                     <span class="pkg-option-icon">
                         @if (pkg.IconPath is { } optionPath)
                         {
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="@optionPath"/></svg>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="@optionPath"/></svg>
                         }
                         else
                         {

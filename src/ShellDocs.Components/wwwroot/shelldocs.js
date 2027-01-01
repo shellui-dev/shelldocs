@@ -22,6 +22,52 @@ window.shelldocsOnEnhancedLoad = (function () {
     };
 })();
 
+/* Accessibility helpers shared by the chrome below. */
+window.shelldocsA11y = (function () {
+    var live = null;
+    var pending = 0;
+
+    // Script-driven smooth scrolling ignores the CSS reduced-motion rule, so ask first.
+    function scrollBehavior() {
+        return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    }
+
+    /* One polite live region on <body>, outside the DOM Blazor owns. Created ahead of
+       the first message (initPage), since a region added together with its text is
+       often not read. */
+    function region() {
+        if (live && live.isConnected) return live;
+        if (!document.body) return null;
+        live = document.createElement('div');
+        live.className = 'shelldocs-sr-only';
+        live.setAttribute('role', 'status');
+        live.setAttribute('aria-live', 'polite');
+        live.setAttribute('data-shelldocs-live', '');
+        document.body.appendChild(live);
+        return live;
+    }
+
+    // Cleared first, so the same message twice in a row is read again.
+    function announce(text) {
+        var el = region();
+        if (!el) return;
+        el.textContent = '';
+        clearTimeout(pending);
+        pending = setTimeout(function () { el.textContent = text; }, 60);
+    }
+
+    var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    // Focusable and rendered: not inside display:none or visibility:hidden.
+    function focusables(root) {
+        return Array.prototype.filter.call(root.querySelectorAll(FOCUSABLE), function (el) {
+            return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+        });
+    }
+
+    return { scrollBehavior: scrollBehavior, announce: announce, region: region, focusables: focusables };
+})();
+
 /* Search. <SearchDialog> renders a hidden template; opening clones it onto <body>,
    outside the DOM Blazor owns, and ranks /_shelldocs/search.json in the browser, so
    it works the same on a static host. Cmd/Ctrl+K and [data-search-open] open it. */
@@ -154,18 +200,32 @@ window.shelldocsSearch = (function () {
         host.appendChild(el);
     }
 
+    // The input's combobox state and the polite status line under the results.
+    function status(text, expanded) {
+        var input = part('[data-search-input]');
+        input.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        if (!expanded) input.removeAttribute('aria-activedescendant');
+        var line = part('[data-search-status]');
+        if (line && line.textContent !== text) line.textContent = text;
+    }
+
     function render() {
         var host = part('[data-search-results]');
         var query = part('[data-search-input]').value;
         host.textContent = '';
         if (!index) {
-            message(host, failed ? 'Search is unavailable.' : 'Loading…');
+            var note = failed ? 'Search is unavailable.' : 'Loading…';
+            message(host, note);
+            status(failed ? note : '', false);
             return;
         }
         if (results.length === 0) {
-            if (query.trim()) message(host, 'No results for “' + query + '”.');
+            var none = query.trim() ? 'No results for “' + query + '”.' : '';
+            if (none) message(host, none);
+            status(none, false);
             return;
         }
+        status(results.length === 1 ? '1 result' : results.length + ' results', true);
         results.forEach(function (r, i) {
             var el = row(r.entry.k === 'h' ? 'h' : 'p');
             el.id = 'shelldocs-search-option-' + i;
@@ -233,6 +293,9 @@ window.shelldocsSearch = (function () {
         live = template.cloneNode(true);
         live.removeAttribute('data-search-dialog');
         live.removeAttribute('hidden');
+        // Ids only on the clone: the template stays in the page.
+        part('[data-search-results]').id = 'shelldocs-search-results';
+        part('[data-search-input]').setAttribute('aria-controls', 'shelldocs-search-results');
         document.body.appendChild(live);
         live.addEventListener('keydown', onDialogKeydown);
         live.addEventListener('click', onDialogClick);
@@ -535,8 +598,10 @@ window.shelldocsCopyCode = function (button) {
 
     writeText.then(function () {
         button.classList.add('copied');
+        window.shelldocsA11y.announce('Copied to clipboard');
         setTimeout(function () { button.classList.remove('copied'); }, 1400);
     }).catch(function () {
+        window.shelldocsA11y.announce('Copy failed; the code is selected instead');
         var range = document.createRange();
         range.selectNodeContents(code);
         var sel = window.getSelection();
@@ -568,9 +633,9 @@ window.shelldocsToc = {
             var cr = scrollHost.getBoundingClientRect();
             var pad = 24;
             if (lr.top < cr.top + pad) {
-                scrollHost.scrollBy({ top: lr.top - cr.top - pad, behavior: 'smooth' });
+                scrollHost.scrollBy({ top: lr.top - cr.top - pad, behavior: window.shelldocsA11y.scrollBehavior() });
             } else if (lr.bottom > cr.bottom - pad) {
-                scrollHost.scrollBy({ top: lr.bottom - cr.bottom + pad, behavior: 'smooth' });
+                scrollHost.scrollBy({ top: lr.bottom - cr.bottom + pad, behavior: window.shelldocsA11y.scrollBehavior() });
             }
         }
 
@@ -611,13 +676,17 @@ window.shelldocsToc = {
             }
             if (pick === currentActive) return;
 
-            if (currentActive) {
-                var prev = listEl.querySelector('a[data-toc-id="' + currentActive + '"]');
-                if (prev) prev.classList.remove('active');
-            }
+            // Every other marked link, not just the last pick: a re-render can reuse
+            // links (and the marks this put on them) for another page's headings.
+            listEl.querySelectorAll('a[data-toc-id].active, a[data-toc-id][aria-current]').forEach(function (a) {
+                if (a.getAttribute('data-toc-id') === pick) return;
+                a.classList.remove('active');
+                a.removeAttribute('aria-current');
+            });
             var next = listEl.querySelector('a[data-toc-id="' + pick + '"]');
             if (next) {
                 next.classList.add('active');
+                next.setAttribute('aria-current', 'true');
                 if (bar) {
                     var li = next.parentElement;
                     bar.style.transform = 'translateY(' + li.offsetTop + 'px)';
@@ -664,7 +733,7 @@ window.shelldocsToc = {
     scrollTo: function (id) {
         var el = document.getElementById(id);
         if (!el) return;
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.scrollIntoView({ behavior: window.shelldocsA11y.scrollBehavior(), block: 'start' });
         if (window.history && window.history.replaceState) {
             // The full path: a bare #id resolves against <base href>.
             window.history.replaceState(null, '', location.pathname + location.search + '#' + id);
@@ -692,13 +761,21 @@ window.shelldocsChrome = (function () {
 
     // Dropdowns — .pkg (PackageSelector), .ver (VersionSelector), .preview-menu
     // (preview ⋯ menu), .page-actions (page ⋯ menu): the trigger toggles [data-open];
-    // outside click, Escape, or picking an option closes it.
+    // outside click, Escape, tabbing away or picking an option closes it, and the
+    // arrow keys, Home and End move between the options.
     var DROPDOWN = '.pkg, .ver, .preview-menu, .page-actions';
     var OPEN_DROPDOWN = '.pkg[data-open="true"], .ver[data-open="true"], .preview-menu[data-open="true"], .page-actions[data-open="true"]';
     var TRIGGER = '.pkg-trigger, .ver-trigger, .preview-menu-trigger, .page-actions-trigger';
     var MENU = '.pkg-menu, .ver-menu, .preview-menu-list, .page-actions-list';
     var OPTION = '.pkg-option, .ver-option, .preview-menu-item, .page-actions-item';
     var CHEVRON = '.pkg-chevron, .ver-chevron';
+    // role="menu" ones: opening from the keyboard focuses the first item.
+    var ARIA_MENU = '.preview-menu, .page-actions';
+
+    function dropdownItems(root) {
+        var menu = root.querySelector(MENU);
+        return menu ? window.shelldocsA11y.focusables(menu) : [];
+    }
 
     function onDropdownClick(e) {
         var trigger = e.target.closest(TRIGGER);
@@ -708,6 +785,11 @@ window.shelldocsChrome = (function () {
             var isOpen = root.getAttribute('data-open') === 'true';
             closeAllDropdowns(root);
             setDropdown(root, !isOpen);
+            // detail is 0 for a click from Enter or Space.
+            if (!isOpen && e.detail === 0 && root.matches(ARIA_MENU)) {
+                var first = dropdownItems(root)[0];
+                if (first) first.focus();
+            }
             return;
         }
 
@@ -724,12 +806,48 @@ window.shelldocsChrome = (function () {
     }
 
     function onDropdownKeydown(e) {
-        if (e.key !== 'Escape') return;
-        var open = document.querySelector(OPEN_DROPDOWN);
-        if (!open) return;
-        closeAllDropdowns(null);
-        var trigger = open.querySelector(TRIGGER);
-        if (trigger) trigger.focus();
+        if (e.defaultPrevented) return;
+        if (e.key === 'Escape') {
+            var open = document.querySelector(OPEN_DROPDOWN);
+            if (!open) return;
+            // Handled: the mobile nav around it stays open.
+            e.preventDefault();
+            closeAllDropdowns(null);
+            var trigger = open.querySelector(TRIGGER);
+            if (trigger) trigger.focus();
+            return;
+        }
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
+        var root = e.target.closest && e.target.closest(DROPDOWN);
+        if (!root || root.getAttribute('data-open') !== 'true') return;
+        var items = dropdownItems(root);
+        if (items.length === 0) return;
+        var i = items.indexOf(document.activeElement);
+        var next = e.key === 'Home' ? 0
+            : e.key === 'End' ? items.length - 1
+            : e.key === 'ArrowDown' ? (i + 1) % items.length
+            : i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length;
+        e.preventDefault();
+        items[next].focus();
+    }
+
+    // Tabbing out closes it. relatedTarget is null for a click on nothing focusable
+    // (the click handler covers that) and when the window loses focus.
+    function onDropdownFocusOut(e) {
+        var root = e.target.closest && e.target.closest(OPEN_DROPDOWN);
+        if (!root || !e.relatedTarget || root.contains(e.relatedTarget)) return;
+        setDropdown(root, false);
+    }
+
+    /* Header mega menus open on hover and :focus-within (CSS); the button's
+       aria-expanded follows focus. */
+    function onMegaFocus(e) {
+        var item = e.target.closest && e.target.closest('.docs-header-nav-item.has-menu');
+        if (!item) return;
+        var button = item.querySelector(':scope > .docs-header-nav-link');
+        if (!button) return;
+        var inside = e.type === 'focusin' || (!!e.relatedTarget && item.contains(e.relatedTarget));
+        button.setAttribute('aria-expanded', inside ? 'true' : 'false');
     }
 
     function setDropdown(root, open) {
@@ -792,8 +910,9 @@ window.shelldocsChrome = (function () {
                 : Promise.reject(new Error('clipboard unavailable'));
             writeText.then(function () {
                 copy.classList.add('copied');
+                window.shelldocsA11y.announce('Copied to clipboard');
                 setTimeout(function () { copy.classList.remove('copied'); }, 1400);
-            }).catch(function () { /* silent */ });
+            }).catch(function () { window.shelldocsA11y.announce('Copy failed'); });
         }
     }
 
@@ -974,6 +1093,12 @@ window.shelldocsChrome = (function () {
         e.preventDefault();
         e.stopPropagation();
         window.shelldocsToc.scrollTo(id);
+        /* Following the link natively would move focus there; preventing it doesn't.
+           Targets that can take focus (the skip link's <main tabindex="-1">) get it. */
+        var target = document.getElementById(id);
+        if (target.hasAttribute('tabindex') || target.matches('a[href], button, input, select, textarea')) {
+            target.focus({ preventScroll: true });
+        }
     }, true);
 
     /* Mobile nav: hamburgers toggle [data-mobile-open] on the page shell. CSS slides
@@ -1007,6 +1132,17 @@ window.shelldocsChrome = (function () {
 
     // Survives the circuit's DOM swap the same way preview tabs do.
     var mobileNavOpen = false;
+    // The toggle that opened it, to take focus back on Escape or the backdrop.
+    var mobileNavReturn = null;
+    // DocsLayout's drawer breakpoint (DocsLayout.razor.css).
+    var drawerQuery = window.matchMedia ? window.matchMedia('(max-width: 1023.98px)') : null;
+
+    /* While open on a small screen the docs drawer is a modal dialog: role and
+       aria-modal on the sidebar slot, focus moved in and Tab kept inside. The home
+       layout's menu below the header is a plain disclosure. */
+    function drawerOf(shell) {
+        return shell.matches && shell.matches('.docs-shell') ? shell.querySelector('.docs-sidebar-slot') : null;
+    }
 
     function setMobileNav(shell, open) {
         mobileNavOpen = open;
@@ -1014,11 +1150,40 @@ window.shelldocsChrome = (function () {
         shell.querySelectorAll('[data-mobile-nav-toggle]').forEach(function (b) {
             b.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
+        var drawer = drawerOf(shell);
+        if (!drawer) return;
+        if (open && drawerQuery && drawerQuery.matches) {
+            drawer.setAttribute('role', 'dialog');
+            drawer.setAttribute('aria-modal', 'true');
+        } else {
+            drawer.removeAttribute('role');
+            drawer.removeAttribute('aria-modal');
+        }
     }
 
-    function closeMobileNav() {
+    function closeMobileNav(restoreFocus) {
+        var wasOpen = mobileNavOpen;
         mobileNavOpen = false;
         document.querySelectorAll('[data-mobile-open="true"]').forEach(function (shell) { setMobileNav(shell, false); });
+        var back = mobileNavReturn;
+        mobileNavReturn = null;
+        if (restoreFocus !== true || !wasOpen) return;
+        // The circuit may have replaced the toggle since it was clicked.
+        if (!back || !back.isConnected || back.getClientRects().length === 0) {
+            back = Array.prototype.find.call(document.querySelectorAll('[data-mobile-nav-toggle]'), function (b) {
+                return b.getClientRects().length > 0;
+            });
+        }
+        if (back) back.focus();
+    }
+
+    // Widening past the breakpoint with the drawer open drops the dialog semantics.
+    if (drawerQuery) {
+        var onDrawerQuery = function () {
+            document.querySelectorAll('.docs-shell[data-mobile-open="true"]').forEach(function (shell) { setMobileNav(shell, true); });
+        };
+        if (drawerQuery.addEventListener) drawerQuery.addEventListener('change', onDrawerQuery);
+        else if (drawerQuery.addListener) drawerQuery.addListener(onDrawerQuery);
     }
 
     function restoreMobileNav(root) {
@@ -1031,17 +1196,47 @@ window.shelldocsChrome = (function () {
         var toggle = e.target.closest('[data-mobile-nav-toggle]');
         if (toggle) {
             var shell = mobileShell(toggle);
-            setMobileNav(shell, shell.getAttribute('data-mobile-open') !== 'true');
+            var open = shell.getAttribute('data-mobile-open') !== 'true';
+            setMobileNav(shell, open);
+            mobileNavReturn = open ? toggle : null;
+            var drawer = open && drawerOf(shell);
+            if (drawer && drawer.getAttribute('role') === 'dialog') {
+                // The slot turns visible at once on open, so its links can take focus now.
+                var first = window.shelldocsA11y.focusables(drawer)[0];
+                if (first) first.focus({ preventScroll: true });
+            }
             return;
         }
-        if (e.target.closest('[data-mobile-nav-close]') ||
-            e.target.closest('.docs-sidebar-slot a[href], .docs-header-mobile-menu a[href]')) {
+        if (e.target.closest('[data-mobile-nav-close]')) {
+            closeMobileNav(true);
+        } else if (e.target.closest('.docs-sidebar-slot a[href], .docs-header-mobile-menu a[href]')) {
             closeMobileNav();
         }
     }
 
     function onMobileNavKeydown(e) {
-        if (e.key === 'Escape') closeMobileNav();
+        if (e.defaultPrevented) return;
+        if (e.key === 'Escape') {
+            closeMobileNav(true);
+            return;
+        }
+        if (e.key !== 'Tab' || !mobileNavOpen) return;
+        var drawer = document.querySelector('.docs-shell[data-mobile-open="true"] .docs-sidebar-slot[role="dialog"]');
+        if (!drawer) return;
+        var items = window.shelldocsA11y.focusables(drawer);
+        if (items.length === 0) return;
+        var first = items[0], last = items[items.length - 1];
+        var active = document.activeElement;
+        if (!drawer.contains(active)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && active === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && active === last) {
+            e.preventDefault();
+            first.focus();
+        }
     }
 
     // Re-run on enhancedload: heading IDs change per page, so the old observer is stale.
@@ -1064,6 +1259,9 @@ window.shelldocsChrome = (function () {
     document.addEventListener('click', onSidebarClick);
     document.addEventListener('click', onDropdownClick);
     document.addEventListener('keydown', onDropdownKeydown);
+    document.addEventListener('focusout', onDropdownFocusOut);
+    document.addEventListener('focusin', onMegaFocus);
+    document.addEventListener('focusout', onMegaFocus);
     document.addEventListener('click', onPreviewClick);
     document.addEventListener('keydown', onPreviewKeydown);
     document.addEventListener('click', onTabsClick);
@@ -1114,12 +1312,13 @@ window.shelldocsChrome = (function () {
                 : Promise.reject(new Error('clipboard unavailable'));
         write.then(function () {
             copy.classList.add('copied');
+            window.shelldocsA11y.announce('Page copied as Markdown');
             setTimeout(function () {
                 copy.classList.remove('copied');
                 var menu = copy.closest(DROPDOWN);
                 if (menu) setDropdown(menu, false);
             }, 900);
-        }).catch(function () { /* silent */ });
+        }).catch(function () { window.shelldocsA11y.announce('Copy failed'); });
     }
 
     /* Links to .txt / .md files (llms.txt, a page's Markdown) load as files. Blazor's
@@ -1149,6 +1348,7 @@ window.shelldocsChrome = (function () {
     }
 
     function initPage() {
+        window.shelldocsA11y.region();
         initToc();
         fillNotFoundPath();
         fillPageActions(document);
