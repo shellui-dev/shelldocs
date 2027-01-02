@@ -41,7 +41,9 @@ public static class ServiceCollectionExtensions
             }
             return NavigationGraphBuilder.Build(options.ContentRoot);
         });
-        services.AddSingleton<SearchIndex>(sp => SearchIndex.FromGraph(sp.GetRequiredService<NavigationGraph>()));
+        // Headings read the way pages render them, so search anchors land on the heading.
+        services.AddSingleton<SearchIndex>(sp => SearchIndex.FromGraph(sp.GetRequiredService<NavigationGraph>(),
+            sp.GetRequiredService<MarkdownRenderer>().ReadHeadings));
         services.AddSingleton<DocsVersionResolver>();
         // Before the redirects, so a page's .md is never redirected.
         if (options.LlmsTxt is not null)

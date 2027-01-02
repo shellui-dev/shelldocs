@@ -40,14 +40,14 @@ Framework-agnostic building blocks; no Blazor dependency. Depends on Markdig, Ya
 - `NavigationGraphBuilder.Build(contentRoot)` → `NavigationGraph` — `ResolveByUrl`, `GetPrevNext` (optionally scoped), `GetBreadcrumb`, `FindFolder`, `FirstPageUnder`, `Flatten`, `AllUrls`.
 - `MetaJson` — `meta.json` model (`title`, `pages`, `hidden`).
 - `FrontmatterParser.Parse(markdown)` → `ParsedDocument(Frontmatter, Body)`.
-- `SearchIndex.FromGraph(graph)` → page and h2/h3 heading entries; `MarkdownPlainText` extracts page body text.
+- `SearchIndex.FromGraph(graph[, readHeadings])` → page and h2/h3 heading entries; `MarkdownPlainText` extracts page body text.
 - `UrlPath` — segment-aware path helpers (`Normalize`, `IsUnder`, `RelativeTo`, `Combine`).
 
 ### `ShellDocs.Markdown`
 
 Turns markdown into HTML plus typed component slots. Depends on `ShellDocs.Core`, Markdig, YamlDotNet.
 
-- `MarkdownRenderer.Render(markdown)` / `RenderFile(path)` → `RenderedDocument(Html, Slots, Source, Headings)`; `LastWarnings` holds unknown/unclosed tag warnings.
+- `MarkdownRenderer.Render(markdown)` / `RenderFile(path)` → `RenderedDocument(Html, Slots, Source, Headings)`; `ReadHeadings(markdown)` returns the same headings without rendering; `LastWarnings` holds unknown/unclosed tag warnings.
 - `Slot` records: `ComponentSlot` (inline tag) and `PreviewSlot` (razor:preview fence, with parsed `Nodes`).
 - `TypeRegistry` — tag name → component type; records `Collisions`.
 - `MarkdownPipelineFactory`, `CodeBlockEnhancer`, `HeadingExtractor`.
@@ -102,7 +102,7 @@ Built-ins are registered first, each also under a `Docs` alias (`Card` and `Docs
    - Inline PascalCase tags that resolve in the `TypeRegistry` become `ComponentSlot`s with their attributes and raw child markup, replaced with a placeholder. Unknown tags pass through as raw markup with a warning.
    - Masks are restored, both in the document and inside each component's child markup.
 3. **Markdig** renders the result (pipe/grid tables, auto heading ids, autolinks, task lists, emphasis extras, footnotes, diagrams, media links, soft-line-as-hard-line).
-4. `HeadingExtractor` collects headings for the TOC; `CodeBlockEnhancer` wraps each `<pre><code>` with the language badge and copy button.
+4. `HeadingExtractor` collects headings for the TOC, taking each id from the one Markdig's auto-identifier pass put on the heading (`v0.4.1`, `cant-evaluate`, `tabs-1` for a second "Tabs"), so TOC links and search anchors always match the tags; `CodeBlockEnhancer` wraps each `<pre><code>` with the language badge and copy button.
 
 Placeholders plus a slot list keep everything at render time: no generated Razor source and no build step. `SlotSplitter` later cuts the HTML at the placeholders.
 
@@ -189,7 +189,7 @@ All answers are computed at render time and emitted as plain `<a href>`, so prer
 
 ## Search
 
-`SearchIndex.FromGraph` runs once at startup and keeps everything in memory: one entry per visible page (title, description, section, plain-text body) and one per h2/h3 heading (headings are read from the source if the page hasn't rendered yet).
+`SearchIndex.FromGraph` runs once at startup and keeps everything in memory: one entry per visible page (title, description, section, plain-text body) and one per h2/h3 heading (headings are read from the source if the page hasn't rendered yet, through `MarkdownRenderer.ReadHeadings`, so the anchors are the rendered ids).
 
 Searching happens in the browser, so it's the same on a static host. `DocsSearchIndexMiddleware` (added by an `IStartupFilter`, like the redirects) serves the index at `/_shelldocs/search.json`: `{ versions: [{ id, root, latest }], entries: [{ u, t, d, s, k, b, v }] }`, where `k` is `p` (page) or `h` (heading) and `v` is the id of the version that owns the entry. `shelldocs build` copies that file into the export.
 

@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace ShellDocs.Core;
 
 // One entry per page and per h2/h3. Page entries carry plain-text body for body-only hits.
@@ -9,14 +7,21 @@ public sealed class SearchIndex
 
     public SearchIndex(IReadOnlyList<SearchEntry> entries) => Entries = entries;
 
-    public static SearchIndex FromGraph(NavigationGraph graph)
+    public static SearchIndex FromGraph(NavigationGraph graph) => FromGraph(graph, readHeadings: null);
+
+    /* readHeadings turns a page's source into its headings, ids as rendered;
+       AddShellDocs passes MarkdownRenderer.ReadHeadings. Without one the source is
+       parsed with Markdig's auto identifiers, the same ids, but component tags
+       aren't expanded, so headings inside them can shift a duplicate's number. */
+    public static SearchIndex FromGraph(NavigationGraph graph, Func<string, IReadOnlyList<Heading>>? readHeadings)
     {
         var entries = new List<SearchEntry>();
-        Walk(graph.Root, section: null, entries);
+        Walk(graph.Root, section: null, entries, readHeadings ?? MarkdownHeadings.Read);
         return new SearchIndex(entries);
     }
 
-    private static void Walk(NavigationNode node, string? section, List<SearchEntry> acc)
+    private static void Walk(NavigationNode node, string? section, List<SearchEntry> acc,
+        Func<string, IReadOnlyList<Heading>> readHeadings)
     {
         if (node.Kind == NodeKind.Page && !string.IsNullOrEmpty(node.Url))
         {
@@ -32,7 +37,7 @@ public sealed class SearchIndex
             // the source so the index isn't blank at startup.
             var headings = node.Headings.Count > 0
                 ? node.Headings
-                : ExtractHeadingsFromFile(node.Path);
+                : ExtractHeadingsFromFile(node.Path, readHeadings);
             foreach (var h in headings.Where(h => h.Level == 2 || h.Level == 3))
             {
                 acc.Add(new SearchEntry(
@@ -49,49 +54,20 @@ public sealed class SearchIndex
             : section;
         foreach (var child in node.Children)
         {
-            Walk(child, nextSection, acc);
+            Walk(child, nextSection, acc, readHeadings);
         }
     }
 
-    private static readonly Regex FencedBlock = new(@"^```[\s\S]*?^```", RegexOptions.Multiline | RegexOptions.Compiled);
-    private static readonly Regex HeadingLine = new(@"^(#{2,3})\s+(.+?)\s*$", RegexOptions.Multiline | RegexOptions.Compiled);
-
-    private static IReadOnlyList<Heading> ExtractHeadingsFromFile(string? path)
+    private static IReadOnlyList<Heading> ExtractHeadingsFromFile(string? path, Func<string, IReadOnlyList<Heading>> readHeadings)
     {
         if (string.IsNullOrEmpty(path) || !File.Exists(path)) return Array.Empty<Heading>();
-        var text = File.ReadAllText(path);
-        // Strip fenced code blocks so # inside code doesn't parse as a heading.
-        text = FencedBlock.Replace(text, "");
-        var list = new List<Heading>();
-        foreach (Match m in HeadingLine.Matches(text))
-        {
-            var level = m.Groups[1].Value.Length;
-            var raw = m.Groups[2].Value.Trim();
-            list.Add(new Heading(level, raw, Slugify(raw)));
-        }
-        return list;
+        return readHeadings(File.ReadAllText(path));
     }
 
     private static string? ExtractBodyFromFile(string? path)
     {
         if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
         return MarkdownPlainText.Extract(File.ReadAllText(path));
-    }
-
-    private static string Slugify(string text)
-    {
-        var lowered = text.ToLowerInvariant();
-        var sb = new System.Text.StringBuilder(lowered.Length);
-        var lastDash = false;
-        foreach (var ch in lowered)
-        {
-            if (char.IsLetterOrDigit(ch)) { sb.Append(ch); lastDash = false; }
-            else if ((ch == ' ' || ch == '-' || ch == '_') && !lastDash)
-            {
-                sb.Append('-'); lastDash = true;
-            }
-        }
-        return sb.ToString().Trim('-');
     }
 }
 
