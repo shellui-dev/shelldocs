@@ -262,7 +262,7 @@ Colour presets (`ShellDocsOptions.Theme`: Harbor, Lagoon, Forest, Savanna, Ember
 - `shelldocs init [path] [--attach] [--dir] [--yes] [--theme graphite|harbor|…]` — create mode runs `dotnet new blazor` (default `docs/<CwdName>.Docs`), adds the packages at the CLI's own version, writes starter content and patches `Program.cs` / `App.razor`. Attach mode augments an existing project and writes `SHELLDOCS_SETUP.md` instead of editing code. Both are idempotent.
 - `shelldocs add <component|guide|page> <name> [--force]` — scaffolds a page into `content/docs/`.
 - `shelldocs dev [--port 5000]` — `dotnet watch run`, with `content/**/*.md` added to the watch set.
-- `shelldocs build [--output publish] [--base-href] [--spa-fallback] [--site-url] [--extra-url …]` — see below.
+- `shelldocs build [--output publish] [--base-href] [--spa-fallback] [--site-url] [--extra-url …] [--strict-links | --no-link-check]` — see below.
 - `shelldocs preview [--output publish] [--port 5050] [--base-href]` — serves an export with Kestrel as static hosts do: a file, else the folder's `index.html`, else `{path}.html`, else `404.html` with a 404. The base path defaults to the export's `<base href>`; responses are `no-cache` so a rebuild shows on reload.
 
 ### Static site generation
@@ -278,6 +278,7 @@ Colour presets (`ShellDocsOptions.Theme`: Harbor, Lagoon, Forest, Savanna, Ember
 7. With `EnableLlmsTxt`, reads `/_shelldocs/llms.json` and writes each listed file (`llms.txt`, `llms-full.txt`, every page's `.md`, the agent files) at its path. Links use `--site-url`, then the app's `SiteUrl`, else they're root-relative under `--base-href`.
 8. Merges the published `wwwroot/` into the output without overwriting prerendered HTML.
 9. Optionally rewrites `<base href>` in every HTML file and puts the base in front of root-relative `href`, `src` and `data-src` values (they ignore `<base href>`; protocol-relative and already-prefixed ones are left alone), copies `index.html` to `404.html` (replacing the not-found page), and with `--site-url` writes `sitemap.xml`, `robots.txt` and `og:*` meta.
+10. `LinkChecker` scans every exported HTML file. Each local `<a href>` (relative ones resolve against `<base href>`, root-relative ones must carry `--base-href`) must reach a file, a folder's `index.html` or `{path}.html`, matched case-sensitively as static hosts do; a `#fragment` must match an element `id` there exactly, following redirect pages to their target. Local `img`/`script`/`source` `src` and `link href` must exist; `_framework/` and `_content/` (publish output, fingerprinted under `@Assets`) are skipped, as are external URLs, other schemes and links inside `<pre>`, `<code>`, scripts and comments. Broken links are warnings grouped by href, with the pages that use them; `--strict-links` makes them fail the build, `--no-link-check` skips the check.
 
 ---
 
