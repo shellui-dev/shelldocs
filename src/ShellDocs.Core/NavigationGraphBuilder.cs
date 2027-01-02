@@ -2,7 +2,10 @@ namespace ShellDocs.Core;
 
 public static class NavigationGraphBuilder
 {
-    public static NavigationGraph Build(string contentRoot)
+    // Pages with frontmatter `draft: true` are left out unless includeDrafts is set.
+    public static NavigationGraph Build(string contentRoot) => Build(contentRoot, includeDrafts: false);
+
+    public static NavigationGraph Build(string contentRoot, bool includeDrafts)
     {
         var abs = System.IO.Path.GetFullPath(contentRoot);
         if (!Directory.Exists(abs))
@@ -19,26 +22,27 @@ public static class NavigationGraphBuilder
         };
 
         var hidden = new List<NavigationNode>();
-        var children = BuildFolder(abs, abs, urlPrefix: "", hidden);
+        var children = BuildFolder(abs, abs, urlPrefix: "", hidden, includeDrafts);
         LinkChildren(rootNode, children);
         return new NavigationGraph(rootNode, hidden);
     }
 
-    private static List<NavigationNode> BuildFolder(string folder, string root, string urlPrefix, List<NavigationNode> hidden)
+    private static List<NavigationNode> BuildFolder(string folder, string root, string urlPrefix, List<NavigationNode> hidden, bool includeDrafts)
     {
         var meta = ReadMeta(folder);
         var mdFiles = Directory.GetFiles(folder, "*.md", SearchOption.TopDirectoryOnly);
         var subfolders = Directory.GetDirectories(folder);
 
-        var slugToNode = mdFiles.ToDictionary(
-            path => SlugFrom(path),
-            path => BuildPage(path, root, urlPrefix),
-            StringComparer.OrdinalIgnoreCase);
+        var slugToNode = mdFiles
+            .Select(path => BuildPage(path, root, urlPrefix))
+            .Where(page => includeDrafts || !page.IsDraft)
+            .ToDictionary(page => SlugFrom(page.Path!), StringComparer.OrdinalIgnoreCase);
 
-        var folderNameToChildren = subfolders.ToDictionary(
-            path => System.IO.Path.GetFileName(path),
-            path => (folderPath: path, children: BuildFolder(path, root, CombineUrl(urlPrefix, System.IO.Path.GetFileName(path)), hidden)),
-            StringComparer.OrdinalIgnoreCase);
+        var folderNameToChildren = subfolders
+            .Select(path => (folderPath: path, children: BuildFolder(path, root, CombineUrl(urlPrefix, System.IO.Path.GetFileName(path)), hidden, includeDrafts)))
+            // A folder that holds only drafts disappears with them.
+            .Where(f => includeDrafts || f.children.Count > 0 || !OnlyDrafts(f.folderPath))
+            .ToDictionary(f => System.IO.Path.GetFileName(f.folderPath), StringComparer.OrdinalIgnoreCase);
 
         // No meta.json: alphabetical ordering, subfolders inline as sections.
         if (meta is null)
@@ -192,8 +196,15 @@ public static class NavigationGraphBuilder
             Category = parsed.Frontmatter.GetValue<string>("category"),
             Order = parsed.Frontmatter.GetValue<int>("order"),
             Path = path,
-            Kind = NodeKind.Page
+            Kind = NodeKind.Page,
+            IsDraft = parsed.Frontmatter.GetValue<bool>("draft")
         };
+    }
+
+    private static bool OnlyDrafts(string folder)
+    {
+        var files = Directory.GetFiles(folder, "*.md", SearchOption.AllDirectories);
+        return files.Length > 0 && files.All(f => FrontmatterParser.Parse(File.ReadAllText(f)).Frontmatter.GetValue<bool>("draft"));
     }
 
     private static MetaJson? ReadMeta(string folder)

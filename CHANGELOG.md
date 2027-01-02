@@ -12,6 +12,8 @@ All notable changes to ShellDocs land here. Format follows [Keep a Changelog](ht
 ### Added
 
 - **`shelldocs build` prerenders your own `@page` routes.** It only prerendered `/` and the pages in `content/`, so a page such as `@page "/icons"` 404'd on static hosts. Routes without parameters are read from the published assembly; the template's `/Error` and `/not-found` pages are left out. `--extra-url /icons/alpha` (repeatable) adds pages a route with parameters serves. They also go into `sitemap.xml`.
+- **GitHub alerts in Markdown.** A blockquote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` renders as a callout with the same markup and icons as `<Callout>` (NOTE and IMPORTANT as info, CAUTION as danger), plus `data-shelldocs-alert` for restyling one kind. Other blockquotes are unchanged; search indexes the alert text without the marker.
+- **Draft pages.** Frontmatter `draft: true` shows the page with a Draft badge (also in the sidebar) in Development. Elsewhere it's left out of the sidebar, prev/next, search, llms.txt and `sitemap.xml`, and its URL is a 404. `ShellDocsOptions.ShowDrafts` overrides the default for the running site; `shelldocs build` always leaves drafts out, so an export never lists a page it doesn't contain.
 
 ### Changed
 

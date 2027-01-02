@@ -16,6 +16,10 @@
         var previewIndex = 0;
         var switchesShown = false;
         <DocsPageActions />
+        @if (_isDraft)
+        {
+            <p class="docs-draft-badge-row not-prose"><span class="docs-draft-badge" title="This page is a draft: it isn't published.">Draft</span></p>
+        }
         @if (_title is not null)
         {
             <header class="docs-page-header">
@@ -68,6 +72,7 @@
     private IReadOnlyList<RenderPart>? _parts;
     private string? _title;
     private string? _description;
+    private bool _isDraft;
     // AddSyncSwitch keys this page's blocks use and that it doesn't place itself.
     private IReadOnlyList<string> _switchKeys = Array.Empty<string>();
 
@@ -76,6 +81,7 @@
         var doc = Document ?? (Markdown is not null ? Renderer.Render(Markdown) : null);
         _parts = doc is null ? null : SlotSplitter.Split(doc);
         _title = _description = null;
+        _isDraft = doc?.Source.Frontmatter.GetValue<bool>("draft") == true;
         if (doc is not null && Options.RenderPageTitle && !StartsWithH1(doc.Source.Body))
         {
             _title = NonEmpty(doc.Source.Frontmatter.GetValue<string>("title"));

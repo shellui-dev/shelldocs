@@ -41,6 +41,8 @@ internal static class PrerenderRunner
         // port comes from its "Now listening on:" line.
         psi.Environment["ASPNETCORE_URLS"] = "http://127.0.0.1:0";
         psi.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        // ShellDocsOptions reads this: drafts stay out of the export even with ShowDrafts on.
+        psi.Environment["SHELLDOCS_EXPORT"] = "1";
         psi.Environment["DOTNET_USE_POLLING_FILE_WATCHER"] = "0";
 
         Process? proc = null;

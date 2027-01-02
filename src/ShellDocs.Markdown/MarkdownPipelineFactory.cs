@@ -16,5 +16,6 @@ public static class MarkdownPipelineFactory
             .UseDiagrams()
             .UseMediaLinks()
             .UseSoftlineBreakAsHardlineBreak()
+            .UseShellDocsAlerts()
             .Build();
 }

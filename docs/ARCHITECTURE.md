@@ -36,8 +36,8 @@ Everything a reader clicks in the chrome is server-rendered with its initial sta
 
 Framework-agnostic building blocks; no Blazor dependency. Depends on Markdig, YamlDotNet.
 
-- `NavigationNode` — `Url`, `Title`, `Description`, `Category`, `Order`, `Path`, `Kind` (Page / Section / Divider), `Parent`, `Children`.
-- `NavigationGraphBuilder.Build(contentRoot)` → `NavigationGraph` — `ResolveByUrl`, `GetPrevNext` (optionally scoped), `GetBreadcrumb`, `FindFolder`, `FirstPageUnder`, `Flatten`, `AllUrls`.
+- `NavigationNode` — `Url`, `Title`, `Description`, `Category`, `Order`, `Path`, `Kind` (Page / Section / Divider), `IsDraft`, `Parent`, `Children`.
+- `NavigationGraphBuilder.Build(contentRoot, includeDrafts = false)` → `NavigationGraph` — `ResolveByUrl`, `GetPrevNext` (optionally scoped), `GetBreadcrumb`, `FindFolder`, `FirstPageUnder`, `Flatten`, `AllUrls`.
 - `MetaJson` — `meta.json` model (`title`, `pages`, `hidden`).
 - `FrontmatterParser.Parse(markdown)` → `ParsedDocument(Frontmatter, Body)`.
 - `SearchIndex.FromGraph(graph[, readHeadings])` → page and h2/h3 heading entries; `MarkdownPlainText` extracts page body text.
@@ -50,7 +50,7 @@ Turns markdown into HTML plus typed component slots. Depends on `ShellDocs.Core`
 - `MarkdownRenderer.Render(markdown)` / `RenderFile(path)` → `RenderedDocument(Html, Slots, Source, Headings)`; `ReadHeadings(markdown)` returns the same headings without rendering; `LastWarnings` holds unknown/unclosed tag warnings.
 - `Slot` records: `ComponentSlot` (inline tag) and `PreviewSlot` (razor:preview fence, with parsed `Nodes`).
 - `TypeRegistry` — tag name → component type; records `Collisions`.
-- `MarkdownPipelineFactory`, `CodeBlockEnhancer`, `HeadingExtractor`.
+- `MarkdownPipelineFactory`, `AlertExtension` (`UseShellDocsAlerts`), `CodeBlockEnhancer`, `HeadingExtractor`.
 
 ### `ShellDocs.Components`
 
@@ -101,8 +101,12 @@ Built-ins are registered first, each also under a `Docs` alias (`Card` and `Docs
    - `razor:preview` fences are parsed by `PreviewParser` into a `PreviewSlot` and replaced with a placeholder `<div data-shelldocs-slot="preview" …>`.
    - Inline PascalCase tags that resolve in the `TypeRegistry` become `ComponentSlot`s with their attributes and raw child markup, replaced with a placeholder. Unknown tags pass through as raw markup with a warning.
    - Masks are restored, both in the document and inside each component's child markup.
-3. **Markdig** renders the result (pipe/grid tables, auto heading ids, autolinks, task lists, emphasis extras, footnotes, diagrams, media links, soft-line-as-hard-line).
+3. **Markdig** renders the result (pipe/grid tables, auto heading ids, autolinks, task lists, emphasis extras, footnotes, diagrams, media links, soft-line-as-hard-line, GitHub alerts).
 4. `HeadingExtractor` collects headings for the TOC, taking each id from the one Markdig's auto-identifier pass put on the heading (`v0.4.1`, `cant-evaluate`, `tabs-1` for a second "Tabs"), so TOC links and search anchors always match the tags; `CodeBlockEnhancer` wraps each `<pre><code>` with the language badge and copy button.
+
+### Alerts
+
+`AlertExtension` handles GitHub alerts: a top-level blockquote whose first line is only `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` (any case). An inline parser on `[` consumes the marker line and tags the `QuoteBlock`; a `QuoteBlockRenderer` subclass writes tagged quotes as `<Callout>`'s markup (variant info, tip, info, warning, danger; title Note, Tip, Important, Warning, Caution; plus `data-shelldocs-alert="note"` …) and every other quote as a `<blockquote>`. `Callout.razor.css` is compiled with the fixed scope `shelldocs-callout` (`CssScope` in the csproj), and the alert HTML carries that attribute, so both share one stylesheet; a test compares the two. The search body drops the marker line; llms.txt keeps the source as written.
 
 Placeholders plus a slot list keep everything at render time: no generated Razor source and no build step. `SlotSplitter` later cuts the HTML at the placeholders.
 
@@ -142,7 +146,8 @@ Component child markup is rendered recursively. Inline tags in prose take markdo
 
 `NavigationGraphBuilder.Build(contentRoot)` walks the folder tree:
 
-- Every `.md` file is a page; `index.md` takes the folder's URL. Frontmatter supplies `title` (else derived from the slug), `description`, `category`, `order`.
+- Every `.md` file is a page; `index.md` takes the folder's URL. Frontmatter supplies `title` (else derived from the slug), `description`, `category`, `order`, `draft`.
+- Pages with `draft: true` are left out unless `includeDrafts` is set, and a folder holding only drafts goes with them. `AddShellDocs` passes `ShellDocsOptions.ShowDrafts`, which defaults (null) to "the host environment is Development". Everything else follows the graph: a hidden draft is missing from the sidebar, prev/next, search, redirects and llms.txt, and its URL renders `<DocsNotFound>`. `shelldocs build` builds its own graph with the default, so it never prerenders drafts or lists them in `sitemap.xml`, and it sets `SHELLDOCS_EXPORT=1` on the app it prerenders, which hides drafts whatever `ShowDrafts` says, so search.json and llms.txt in the export match its pages. Shown drafts carry `IsDraft`: the sidebar adds a Draft badge (`data-draft="true"`), and `MarkdownContent` puts one above the title of a page whose frontmatter has `draft: true`.
 - Every subfolder is a section titled from its name. Folder names keep their dots (`v0.2.1`).
 - A folder's section takes the `title` from its own `meta.json`, else one made from the folder name.
 - Titles made from a slug or folder name (`SlugTitle.FromSlug`) capitalise each word, apart from `SlugTitle.KnownWords`: acronyms (`cli` → CLI) and names with inner capitals (`github` → GitHub).

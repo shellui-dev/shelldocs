@@ -23,12 +23,45 @@ order: 10
 
 With `o.RenderPageTitle = true`, ShellDocs renders `title` as the page's heading and `description` as a lead paragraph, so pages don't need a `# Title` line. A page whose body starts with its own `# Heading` keeps it.
 
+Add `draft: true` to keep a page unpublished. Drafts show (with a **Draft** badge, in the sidebar too) when the app runs in Development, and are left out everywhere otherwise: sidebar, prev/next, search, llms.txt, `shelldocs build` and the sitemap, and their URL is a 404. Set `o.ShowDrafts = true` or `false` to choose yourself. This site has a draft Roadmap page, so you only see it in Development.
+
 ## Standard markdown works
 
 Headings, lists, tables, code fences, images, links — all standard:
 
 - Bullets like this
 - Are perfectly normal
+
+## Alerts
+
+GitHub-style alerts are blockquotes whose first line is only `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`. They render as callouts, the same as `<Callout>`:
+
+```markdown
+> [!NOTE]
+> Useful information that readers should know, even when skimming.
+```
+
+> [!NOTE]
+> Useful information that readers should know, even when skimming.
+
+> [!TIP]
+> Helpful advice for doing things better or more easily, like running `shelldocs dev`.
+
+> [!IMPORTANT]
+> Key information users need to know to achieve their goal.
+
+> [!WARNING]
+> Urgent info that needs immediate user attention to avoid problems:
+>
+> - back up `content/` first
+> - then run the [installation](/docs/installation) steps
+
+> [!CAUTION]
+> Advises about risks or negative outcomes of certain actions.
+
+Any other blockquote stays a blockquote:
+
+> A plain quote.
 
 ## Inline component tags
 

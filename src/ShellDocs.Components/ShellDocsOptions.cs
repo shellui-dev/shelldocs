@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Hosting;
 using ShellDocs.Markdown;
 
 namespace ShellDocs.Components;
@@ -50,6 +51,21 @@ public class ShellDocsOptions
        plus AddRedirect rules. Served by middleware that AddShellDocs registers, and
        written as redirect pages by `shelldocs build`. */
     public bool EnableRedirects { get; set; } = true;
+    /* Pages with frontmatter `draft: true`. Shown: in the sidebar, prev/next, search and
+       llms.txt, with a Draft badge. Hidden: left out of all of those and answering 404,
+       and `shelldocs build` always skips them, whatever this is set to.
+       Null shows them when the host environment is Development. */
+    public bool? ShowDrafts { get; set; }
+
+    // Set by `shelldocs build` on the app it prerenders, so an export never lists
+    // drafts it doesn't contain.
+    internal const string ExportEnvironmentVariable = "SHELLDOCS_EXPORT";
+
+    internal bool DraftsShown(IHostEnvironment? environment)
+        => DraftsShown(environment, Environment.GetEnvironmentVariable(ExportEnvironmentVariable) == "1");
+
+    internal bool DraftsShown(IHostEnvironment? environment, bool exporting)
+        => !exporting && (ShowDrafts ?? environment?.IsDevelopment() ?? false);
     public List<DocsRedirectRule> Redirects { get; } = new();
     // Searched recursively for X.razor to show as <DemoPreview Component="X" />'s source.
     public string? DemoSourceRoot { get; set; }
