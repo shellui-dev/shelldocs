@@ -15,8 +15,9 @@ internal static class PrerenderRunner
         @"Now listening on:\s*(?<url>https?://\S+)", RegexOptions.Compiled);
 
     // `siteUrl` and `baseHref` are the export's; the app puts them in its llms.txt links.
+    // `gitContentRoot` is the project's own content/, for LastUpdatedFromGit (the copy under obj/ is git-ignored).
     public static Result Run(string publishDir, string csproj, IReadOnlyList<string> urls, string outputDir,
-        TimeSpan? readyTimeout = null, string? siteUrl = null, string? baseHref = null)
+        TimeSpan? readyTimeout = null, string? siteUrl = null, string? baseHref = null, string? gitContentRoot = null)
     {
         var assemblyName = InferAssemblyName(csproj) + ".dll";
         var assemblyPath = Path.Combine(publishDir, assemblyName);
@@ -44,6 +45,8 @@ internal static class PrerenderRunner
         // ShellDocsOptions reads this: drafts stay out of the export even with ShowDrafts on.
         psi.Environment["SHELLDOCS_EXPORT"] = "1";
         psi.Environment["DOTNET_USE_POLLING_FILE_WATCHER"] = "0";
+        // Read by ShellDocs.Components' GitLastUpdated.
+        if (gitContentRoot is not null) psi.Environment["SHELLDOCS_GIT_CONTENT_ROOT"] = gitContentRoot;
 
         Process? proc = null;
         try

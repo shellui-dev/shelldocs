@@ -57,6 +57,12 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<DocsRedirects>();
         if (options.EnableRedirects)
             services.AddTransient<IStartupFilter, DocsRedirectStartupFilter>();
+        if (options.LastUpdatedFromGit)
+        {
+            services.AddSingleton(sp => new GitLastUpdated(options.ContentRoot,
+                logger: sp.GetService<ILoggerFactory>()?.CreateLogger("ShellDocs")));
+            services.AddTransient<IStartupFilter, GitLastUpdatedStartupFilter>();
+        }
         services.AddSingleton<DocsSearchIndexFile>();
         services.AddTransient<IStartupFilter, DocsSearchStartupFilter>();
 

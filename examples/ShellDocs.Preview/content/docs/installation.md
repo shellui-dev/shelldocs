@@ -2,6 +2,7 @@
 title: Installation
 description: Get a ShellDocs site running in five minutes.
 order: 2
+lastUpdated: 2026-12-01
 ---
 
 # Installation

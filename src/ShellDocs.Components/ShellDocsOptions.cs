@@ -21,6 +21,16 @@ public class ShellDocsOptions
     // Default note in every preview's toolbar, e.g. "Rendered with ShellUI for Blazor".
     // A preview's own Caption replaces it.
     public string? PreviewCaption { get; set; }
+    /* "Edit this page" link under every docs page, e.g.
+       "https://github.com/owner/repo/edit/main/docs/content/{path}". {path} is the page's
+       file relative to ContentRoot ("docs/v2.0/intro.md"). Frontmatter `editUrl: <url>`
+       replaces it for one page, `editUrl: false` hides it. */
+    public string? EditUrl { get; set; }
+    /* Fills the "Last updated" date from each page's latest commit when its frontmatter
+       has no `lastUpdated`. One `git log` for the whole content root, run in the
+       background at startup; without git or the repo's history the date is left out.
+       A shallow clone dates every page to its one commit. */
+    public bool LastUpdatedFromGit { get; set; }
     // Page-level tab rows that drive a code-tab SyncKey site-wide (AddSyncSwitch).
     public List<DocsSyncSwitch> SyncSwitches { get; } = new();
 
