@@ -4,6 +4,11 @@ All notable changes to ShellDocs land here. Format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Security
+
+- **YamlDotNet 18.1.2** (was 16.2.1), which fixes stack exhaustion on deeply nested YAML ([GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h)). Frontmatter parses the same.
+- **Microsoft.AspNetCore.Components.Web 10.0.16** (was 10.0.0), which brings Microsoft.Extensions.Validation 10.0.16 ([GHSA-rqwp-67g9-2w53](https://github.com/advisories/GHSA-rqwp-67g9-2w53)). Sites on .NET 10 also need the ASP.NET Core 10.0.16 runtime on the server.
+
 ### Added
 
 - **`shelldocs build` prerenders your own `@page` routes.** It only prerendered `/` and the pages in `content/`, so a page such as `@page "/icons"` 404'd on static hosts. Routes without parameters are read from the published assembly; the template's `/Error` and `/not-found` pages are left out. `--extra-url /icons/alpha` (repeatable) adds pages a route with parameters serves. They also go into `sitemap.xml`.
@@ -11,6 +16,7 @@ All notable changes to ShellDocs land here. Format follows [Keep a Changelog](ht
 ### Changed
 
 - **Titles made from file and folder names spell acronyms.** A page or folder without a `title` took it from its name with each word capitalised, so `cli/` read "Cli" and `api-reference.md` "Api Reference". Known words keep their spelling now: acronyms such as CLI, API, UI, FAQ, SDK, JSON and MAUI, and names such as GitHub, OAuth, NuGet and iOS (`SlugTitle.KnownWords`). `shelldocs add` uses the same words for the titles it writes. A `title` in `meta.json` or frontmatter still wins, so a site can spell any word its own way.
+- **CI treats warnings as errors** and packs and validates all six packages (package validation is on); release builds also fail on known-vulnerable dependencies. Packages link their release notes to this changelog, and their READMEs state the .NET 10 / ASP.NET Core requirements.
 
 ### Fixed
 

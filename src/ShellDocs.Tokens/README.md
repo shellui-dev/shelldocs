@@ -14,6 +14,8 @@ dotnet add package ShellDocs.Tokens --prerelease
 <link rel="stylesheet" href="_content/ShellDocs.Tokens/tokens.css" />
 ```
 
+Targets .NET 10 (`net10.0`); the package is a Razor class library carrying only static web assets, so it works in any Blazor hosting model.
+
 ## Links
 
 - Docs: [shelldocs.shellui.dev](https://shelldocs.shellui.dev)

@@ -11,6 +11,8 @@ dotnet tool install --global ShellDocs.CLI --prerelease
 shelldocs init
 ```
 
+Targets .NET 10 (`net10.0`).
+
 ## Links
 
 - Docs: [shelldocs.shellui.dev](https://shelldocs.shellui.dev)

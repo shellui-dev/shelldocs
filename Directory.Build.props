@@ -8,7 +8,22 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <WarningsAsErrors>Nullable</WarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn> <!-- suppress "missing XML comment" until we backfill -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn> <!-- suppress "missing XML comment" until we backfill (docs/API_REVIEW.md) -->
+  </PropertyGroup>
+
+  <!-- CI builds (GitHub Actions sets GITHUB_ACTIONS=true; pass -p:ContinuousIntegrationBuild=true
+       to reproduce locally): deterministic paths in PDBs/SourceLink, and every warning is an error.
+       NuGet audit warnings (NU1901-NU1904) stay warnings on PR builds so an advisory published
+       overnight doesn't fail unrelated PRs; release.yml sets ShellDocsReleaseBuild=true, which
+       makes them errors too, so a package with a known-vulnerable dependency never ships. -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ContinuousIntegrationBuild)' == 'true'">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ContinuousIntegrationBuild)' == 'true' and '$(ShellDocsReleaseBuild)' != 'true'">
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -30,8 +45,14 @@
     <PackageIcon>icon.png</PackageIcon>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PackageReleaseNotes>https://github.com/shellui-dev/shelldocs/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <!-- SourceLink is built into the .NET 8+ SDK (no Microsoft.SourceLink.GitHub reference needed). -->
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <!-- Runs on `dotnet pack` only: checks the package's compatibility across its own TFMs/RIDs.
+         The baseline comparison against the last published version is off until 1.0.0-rc
+         (pre-1.0 releases may break); see docs/RELEASING.md "Before 1.0". -->
+    <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
 
   <PropertyGroup>
