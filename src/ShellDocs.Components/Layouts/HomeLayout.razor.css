@@ -9,3 +9,6 @@
 .home-main {
     flex: 1;
 }
+
+/* Focused only by the skip link; the content itself is the focus target. */
+.home-main:focus { outline: none; }

@@ -55,7 +55,7 @@ public class VersionChromeRenderTests : IDisposable
         Assert.Contains("href=\"/docs/v0.3/components/form/button\"", html);
         Assert.Contains("ver-badge", html);
         Assert.Contains("ver-option-check", html);
-        Assert.Contains("aria-selected=\"true\"", html);
+        Assert.Matches("class=\"ver-option selected\" aria-current=\"true\"", html);
         Assert.DoesNotContain("blazor:onclick", html);
     }
 

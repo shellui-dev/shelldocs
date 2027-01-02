@@ -238,7 +238,52 @@ pre.shiki span { color: var(--shiki-light); }
 ::view-transition-old(root),
 ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
 
-/* Reduced motion: near-zero (not zero) durations so transitionend still fires. */
+/* Accessibility helpers. */
+
+/* Visually hidden, still read by screen readers (live regions, the search status). */
+.shelldocs-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* First focusable element of each layout; shown only while focused. */
+.shelldocs-skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    padding: 0.5rem 0.875rem;
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    transform: translateY(calc(-100% - 1rem));
+}
+.shelldocs-skip-link:focus { transform: none; }
+.shelldocs-skip-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* Keyboard focus ring for chrome controls that don't style their own. In the base
+   layer and at zero specificity (bar :focus-visible), so component styles and
+   Tailwind utilities win; live examples keep their own focus styles. Elements with
+   tabindex="-1" are only focused from script and get none. */
+@layer base {
+    :where(.docs-shell, .home-shell, .search-backdrop) :where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):where(:not(.preview-render *)):focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+}
+
+/* Reduced motion: near-zero (not zero) durations so transitionend still fires.
+   shelldocs.js also scrolls instantly (TOC links, the TOC keeping its link in view). */
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -246,6 +291,7 @@ pre.shiki span { color: var(--shiki-light); }
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+        transition-delay: 0s !important;
         scroll-behavior: auto !important;
     }
     ::view-transition-old(root),

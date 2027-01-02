@@ -5,13 +5,14 @@
 @implements IDisposable
 
 @* Same contract as PackageSelector: shelldocs.js opens/closes it, and the
-   options are hrefs computed at render time, so it works on static hosts. *@
+   options are hrefs computed at render time, so it works on static hosts. A
+   disclosure of links, like PackageSelector. *@
 @if (Options.Versions.Count > 1)
 {
     var path = DocsVersionResolver.PathOf(Nav);
     var current = Versions.Current(path)!;
     <div class="ver ver-@Placement" data-open="false">
-        <button type="button" class="ver-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Docs version: @current.Label">
+        <button type="button" class="ver-trigger" aria-expanded="false" aria-label="Docs version: @current.Label">
             <span class="ver-mark">
                 <Tag StrokeWidth="1.75" />
             </span>
@@ -19,11 +20,11 @@
             <ChevronDown Class="ver-chevron" />
         </button>
 
-        <div class="ver-menu" role="listbox">
+        <div class="ver-menu">
             @foreach (var v in Options.Versions)
             {
                 var isSel = v.Id == current.Id;
-                <a class="ver-option @(isSel ? "selected" : "")" role="option" aria-selected="@(isSel ? "true" : "false")" href="@Versions.GetVersionHref(path, v)">
+                <a class="ver-option @(isSel ? "selected" : "")" aria-current="@(isSel ? "true" : null)" href="@Versions.GetVersionHref(path, v)">
                     <span class="ver-option-body">
                         <span class="ver-option-title">
                             @v.Label

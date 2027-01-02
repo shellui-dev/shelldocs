@@ -5,6 +5,8 @@
 @* [data-sidebar-collapsed] is flipped by shelldocs.js ([data-sidebar-collapse-toggle]),
    so collapsing works without a Blazor runtime. *@
 <div class="docs-shell docs-shell-@Variant" data-mobile-open="false" data-sidebar-collapsed="false" data-shelldocs-theme="@Options.ThemePresetName">
+    @* A bare #id resolves against <base href>; shelldocs.js handles it on the same page and moves focus. *@
+    <a class="shelldocs-skip-link" href="#main-content">Skip to content</a>
     @if (Options.LayoutVariant == DocsLayoutVariant.TopNav)
     {
         <DocsHeader />
@@ -28,7 +30,8 @@
     }
 
     <div class="docs-body">
-        <aside class="docs-sidebar-slot" aria-label="Sidebar">
+        @* On small screens shelldocs.js makes this a modal dialog while the drawer is open. *@
+        <aside class="docs-sidebar-slot" id="docs-sidebar" aria-label="Sidebar">
             @if (Options.LayoutVariant == DocsLayoutVariant.Sidebar)
             {
                 <DocsSidebarHeader />
@@ -36,7 +39,7 @@
             <DocsSidebar />
         </aside>
         <button type="button" class="docs-sidebar-backdrop" data-mobile-nav-close aria-label="Close navigation"></button>
-        <main class="docs-main">
+        <main class="docs-main" id="main-content" tabindex="-1">
             <div class="docs-content">
                 <DocsBreadcrumb />
                 @Body
@@ -44,9 +47,10 @@
                 <PrevNextNav />
             </div>
         </main>
-        <aside class="docs-toc-slot" aria-label="On this page">
+        @* Not an <aside>: the TOC's own <nav> is the landmark. *@
+        <div class="docs-toc-slot">
             <TableOfContents />
-        </aside>
+        </div>
     </div>
 </div>
 

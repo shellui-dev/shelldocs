@@ -2,8 +2,9 @@
 @inject ShellDocsOptions Options
 
 <div class="home-shell" data-mobile-open="false" data-shelldocs-theme="@Options.ThemePresetName">
+    <a class="shelldocs-skip-link" href="#main-content">Skip to content</a>
     <DocsHeader ShowSearch="false" ShowVersionSelector="false" MobileMenu="true" />
-    <main class="home-main">
+    <main class="home-main" id="main-content" tabindex="-1">
         @Body
     </main>
 </div>

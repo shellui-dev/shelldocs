@@ -5,7 +5,7 @@
     <div class="docs-header-inner">
         @* shelldocs.js toggles [data-mobile-open] on the page shell: DocsLayout slides
            in the sidebar, HomeLayout (MobileMenu) shows the menu below. *@
-        <button type="button" class="docs-header-hamburger" data-mobile-nav-toggle aria-expanded="false" aria-label="Toggle navigation">
+        <button type="button" class="docs-header-hamburger" data-mobile-nav-toggle aria-expanded="false" aria-controls="@MobileNavTarget" aria-label="Toggle navigation">
             <Menu Class="mobile-nav-icon-open" />
             <X Class="mobile-nav-icon-close" />
         </button>
@@ -20,7 +20,8 @@
                 if (link.Children is { Count: > 0 })
                 {
                     <div class="docs-header-nav-item has-menu">
-                        <button type="button" class="docs-header-nav-link">
+                        @* The menu opens on hover and :focus-within; shelldocs.js keeps aria-expanded in step. *@
+                        <button type="button" class="docs-header-nav-link" aria-expanded="false">
                             @link.Label
                             <ChevronDown Class="chevron" />
                         </button>
@@ -29,7 +30,7 @@
                                 @foreach (var child in link.Children)
                                 {
                                     <a class="docs-header-mega-card" href="@child.Href">
-                                        <span class="docs-header-mega-icon">
+                                        <span class="docs-header-mega-icon" aria-hidden="true">
                                             @if (child.IconSvg is not null)
                                             {
                                                 @((MarkupString)child.IconSvg)
@@ -81,14 +82,14 @@
             @if (!string.IsNullOrEmpty(Options.GitHubRepo))
             {
                 <a class="docs-header-icon-link" href="https://github.com/@Options.GitHubRepo" target="_blank" rel="noopener" aria-label="GitHub">
-                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.58v-2.02c-3.34.72-4.04-1.6-4.04-1.6-.55-1.4-1.35-1.78-1.35-1.78-1.1-.75.08-.74.08-.74 1.22.09 1.86 1.26 1.86 1.26 1.08 1.85 2.84 1.32 3.53 1 .11-.79.42-1.32.77-1.62-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.53.12-3.19 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.89.12 3.19.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.42.36.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .3"/></svg>
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.58v-2.02c-3.34.72-4.04-1.6-4.04-1.6-.55-1.4-1.35-1.78-1.35-1.78-1.1-.75.08-.74.08-.74 1.22.09 1.86 1.26 1.86 1.26 1.08 1.85 2.84 1.32 3.53 1 .11-.79.42-1.32.77-1.62-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.53.12-3.19 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.24 2.89.12 3.19.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.42.36.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .3"/></svg>
                 </a>
             }
         </div>
     </div>
     @if (MobileMenu && Options.PrimaryNav.Count > 0)
     {
-        <nav class="docs-header-mobile-menu" aria-label="Primary">
+        <nav class="docs-header-mobile-menu" id="docs-header-mobile-menu" aria-label="Primary">
             @foreach (var link in Options.PrimaryNav)
             {
                 if (link.Children is { Count: > 0 })
@@ -114,4 +115,8 @@
     [Parameter] public bool ShowVersionSelector { get; set; } = true;
     // Layouts without a sidebar drawer render the primary nav as a mobile menu.
     [Parameter] public bool MobileMenu { get; set; }
+
+    // The home menu below the header, else DocsLayout's sidebar drawer.
+    private string? MobileNavTarget => !MobileMenu ? "docs-sidebar"
+        : Options.PrimaryNav.Count > 0 ? "docs-header-mobile-menu" : null;
 }

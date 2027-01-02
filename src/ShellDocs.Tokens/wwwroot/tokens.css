@@ -23,7 +23,7 @@
 
     /* Neutrals */
     --muted: hsl(0, 0%, 96.1%);
-    --muted-foreground: hsl(0, 0%, 45.1%);
+    --muted-foreground: hsl(0, 0%, 43%); /* 4.5:1 or more on --background and --card */
 
     --accent: hsla(0, 0%, 82%, 0.5);
     --accent-foreground: hsl(0, 0%, 9%);
@@ -32,7 +32,7 @@
     --border: hsla(0, 0%, 80%, 0.5);
     --border-strong: hsl(0, 0%, 78%);
     --input: hsl(0, 0%, 89%);
-    --ring: hsl(0, 0%, 63.9%);
+    --ring: hsl(0, 0%, 54%); /* 3:1 or more on --background, for focus rings */
 
     /* Semantic — the only vibrant tokens */
     --info: oklch(0.623 0.214 259.815);

@@ -2,7 +2,9 @@
 
 @* A template: shelldocs.js clones it onto <body> to open search, ranks
    /_shelldocs/search.json in the browser and clones a [data-search-row] per result,
-   so search works without a Blazor runtime. *@
+   so search works without a Blazor runtime. The input is a combobox over the
+   results listbox (aria-activedescendant); shelldocs.js gives the clone's listbox
+   its id and writes the result count into [data-search-status]. *@
 <div class="search-backdrop" data-search-dialog hidden role="dialog" aria-modal="true" aria-label="Search docs">
     <div class="search-panel">
         <div class="search-input-row">
@@ -12,14 +14,18 @@
                    data-search-input
                    placeholder="Search docs…"
                    aria-label="Search docs"
+                   role="combobox"
+                   aria-expanded="false"
+                   aria-autocomplete="list"
                    autocomplete="off"
                    spellcheck="false" />
             <kbd class="search-esc">Esc</kbd>
         </div>
 
         <div class="search-results" data-search-results role="listbox" aria-label="Results"></div>
+        <div class="shelldocs-sr-only" data-search-status role="status" aria-live="polite"></div>
 
-        <div class="search-footer">
+        <div class="search-footer" aria-hidden="true">
             <span class="search-hint">
                 <kbd class="kbd-icon"><ArrowUp /></kbd>
                 <kbd class="kbd-icon"><ArrowDown /></kbd>

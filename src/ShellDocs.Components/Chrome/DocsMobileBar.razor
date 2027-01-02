@@ -1,7 +1,8 @@
 @using ShellIcons.Icons
 
-<div class="docs-mobile-bar" role="toolbar" aria-label="Mobile toolbar">
-    <button type="button" class="docs-mobile-tool" data-mobile-nav-toggle aria-expanded="false" aria-label="Toggle navigation">
+@* No role="toolbar": that promises arrow-key navigation between the buttons. *@
+<div class="docs-mobile-bar">
+    <button type="button" class="docs-mobile-tool" data-mobile-nav-toggle aria-expanded="false" aria-controls="docs-sidebar" aria-label="Toggle navigation">
         <Menu Class="mobile-nav-icon-open" />
         <X Class="mobile-nav-icon-close" />
     </button>
